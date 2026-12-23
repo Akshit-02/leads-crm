@@ -1,53 +1,25 @@
-# Next.js & HeroUI Template
+# Leads CRM
 
-This is a template for creating applications using Next.js 14 (app directory) and HeroUI (v2).
+Frontend for the leads database: Next.js (app router), React and Ant Design.
+Data comes from the AppSync GraphQL API in the `leads-be` repository.
 
-[Try it on CodeSandbox](https://githubbox.com/heroui-inc/heroui/next-app-template)
-
-## Technologies Used
-
-- [Next.js 14](https://nextjs.org/docs/getting-started)
-- [HeroUI v2](https://heroui.com/)
-- [Tailwind CSS](https://tailwindcss.com/)
-- [Tailwind Variants](https://tailwind-variants.org)
-- [TypeScript](https://www.typescriptlang.org/)
-- [Framer Motion](https://www.framer.com/motion/)
-- [next-themes](https://github.com/pacocoursey/next-themes)
-
-## How to Use
-
-### Use the template with create-next-app
-
-To create a new project based on this template using `create-next-app`, run the following command:
-
-```bash
-npx create-next-app -e https://github.com/heroui-inc/next-app-template
-```
-
-### Install dependencies
-
-You can use one of them `npm`, `yarn`, `pnpm`, `bun`, Example using `npm`:
+## Run
 
 ```bash
 npm install
+npm run dev        # http://localhost:3000
+npm run typecheck
+npm run build
 ```
 
-### Run the development server
+`.env` needs `NEXT_PUBLIC_APPSYNC_API_ENDPOINT` and `NEXT_PUBLIC_APPSYNC_API_KEY`.
 
-```bash
-npm run dev
-```
+## Structure
 
-### Setup pnpm (optional)
-
-If you are using `pnpm`, you need to add the following code to your `.npmrc` file:
-
-```bash
-public-hoist-pattern[]=*@heroui/*
-```
-
-After modifying the `.npmrc` file, you need to run `pnpm install` again to ensure that the dependencies are installed correctly.
-
-## License
-
-Licensed under the [MIT license](https://github.com/heroui-inc/next-app-template/blob/main/LICENSE).
+- `app/`: routes (`/companies`, `/contacts`, `/overview`) and global styles
+- `components/`: the app shell, the shared list, drawer and form, and the company and contact views built on them
+- `lib/companies.ts`, `lib/contacts.ts`: the record types and their API calls
+- `lib/lists.ts`: the filters, search and export columns of each list
+- `lib/filters.ts`: filter logic, which is also stored in the page URL
+- `lib/import.ts`: reading a CSV file, matching its columns and planning each row
+- `lib/options.ts`: statuses, industries and tech stacks
