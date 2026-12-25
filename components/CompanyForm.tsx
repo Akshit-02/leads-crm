@@ -56,6 +56,9 @@ const toInput = (
   state: valueOf(v.state, options.state),
   country: valueOf(v.country, options.country),
   industry: valueOf(v.industry, options.industry),
+  products: v.products?.trim() ?? "",
+  targetAudience: v.targetAudience?.trim() ?? "",
+  description: v.description?.trim() ?? "",
   instagramUrl: withScheme(v.instagramUrl),
   linkedinUrl: withScheme(v.linkedinUrl),
   status: v.status ?? "NEW",
@@ -145,6 +148,20 @@ export function CompanyForm({
         </Form.Item>
       </div>
       <StatusField statuses={COMPANIES.statuses} />
+
+      <h3 className="form-heading">About</h3>
+      <Form.Item name="description" label="Description">
+        <Input.TextArea
+          autoSize={{ minRows: 3, maxRows: 10 }}
+          placeholder="What the brand or website is about"
+        />
+      </Form.Item>
+      <Form.Item name="products" label="What they sell">
+        <Input placeholder="Cotton kurtas, sarees, dupattas" />
+      </Form.Item>
+      <Form.Item name="targetAudience" label="Target audience">
+        <Input placeholder="Women aged 25 to 45 in metro cities" />
+      </Form.Item>
 
       <h3 className="form-heading">Contact</h3>
       <Form.Item

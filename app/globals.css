@@ -175,7 +175,7 @@ a.social:hover { background: var(--accent-soft); color: var(--accent); }
 .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .detail-section .section-head h3 { margin: 0; }
 .section-empty { color: var(--ink-3); }
-.info-row { display: grid; grid-template-columns: 24px 84px minmax(0, 1fr); align-items: start; padding: 9px 0; border-top: 1px solid var(--line); }
+.info-row { display: grid; grid-template-columns: 24px 112px minmax(0, 1fr); align-items: start; padding: 9px 0; border-top: 1px solid var(--line); }
 .info-icon { color: var(--accent); }
 .info-label { color: var(--ink-3); }
 .info-value { overflow-wrap: anywhere; }

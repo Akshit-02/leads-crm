@@ -13,7 +13,7 @@ export const COMPANIES: ListSchema<CompanyRow> = {
   path: "/companies",
   nouns: ["companies", "company"],
   statuses: COMPANY_STATUSES,
-  searchHint: "Search name, website, email, phone or note",
+  searchHint: "Search name, website, products, email or phone",
   searchText: (c) => [
     c.name,
     c.website,
@@ -24,6 +24,9 @@ export const COMPANIES: ListSchema<CompanyRow> = {
     c.city,
     c.state,
     c.country,
+    c.products,
+    c.targetAudience,
+    c.description,
     c.customNote,
   ],
   facets: {
@@ -44,6 +47,15 @@ export const COMPANIES: ListSchema<CompanyRow> = {
       filled: (c) => Boolean(c.instagramUrl),
     },
     website: { label: "Website", filled: (c) => Boolean(c.website) },
+    products: { label: "What they sell", filled: (c) => Boolean(c.products) },
+    targetAudience: {
+      label: "Target audience",
+      filled: (c) => Boolean(c.targetAudience),
+    },
+    description: {
+      label: "Description",
+      filled: (c) => Boolean(c.description),
+    },
     customNote: { label: "Note", filled: (c) => Boolean(c.customNote) },
   },
   csv: [
@@ -56,6 +68,9 @@ export const COMPANIES: ListSchema<CompanyRow> = {
     ["State", (c) => c.state],
     ["Country", (c) => c.country],
     ["Industry", (c) => labelOf(c.industry ?? "")],
+    ["What they sell", (c) => c.products],
+    ["Target audience", (c) => c.targetAudience],
+    ["Description", (c) => c.description],
     ["Instagram", (c) => c.instagramUrl],
     ["LinkedIn", (c) => c.linkedinUrl],
     ["Status", (c) => labelOf(c.status ?? "")],

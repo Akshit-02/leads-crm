@@ -11,6 +11,10 @@ export interface Company {
   state: string | null;
   country: string | null;
   industry: string | null;
+  /** What the company sells. */
+  products: string | null;
+  targetAudience: string | null;
+  description: string | null;
   instagramUrl: string | null;
   linkedinUrl: string | null;
   status: string | null;
@@ -25,6 +29,7 @@ export type CompanyInput = Partial<
 
 const FIELDS = `
   id name website websiteTechStack emails phones city state country industry
+  products targetAudience description
   instagramUrl linkedinUrl status customNote createdAt updatedAt
 `;
 

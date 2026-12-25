@@ -91,6 +91,20 @@ export function CompaniesView() {
       render: (_, c) => cellText(c.industry),
     },
     {
+      key: "products",
+      name: "What they sell",
+      width: 220,
+      ellipsis: true,
+      render: (_, c) => c.products || cellText(null),
+    },
+    {
+      key: "targetAudience",
+      name: "Target audience",
+      width: 200,
+      ellipsis: true,
+      render: (_, c) => c.targetAudience || cellText(null),
+    },
+    {
       key: "tech",
       name: "Tech stack",
       width: 130,

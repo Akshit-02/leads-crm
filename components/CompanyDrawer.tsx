@@ -1,13 +1,16 @@
 "use client";
 
 import {
+  AimOutlined,
   EnvironmentOutlined,
+  FileTextOutlined,
   GlobalOutlined,
   InstagramOutlined,
   LinkedinOutlined,
   MailOutlined,
   PhoneOutlined,
   PlusOutlined,
+  ShoppingOutlined,
 } from "@ant-design/icons";
 import { Button } from "antd";
 import Link from "next/link";
@@ -63,6 +66,19 @@ export function CompanyDrawer(props: DrawerProps<CompanyRow>) {
                 onChange={(status) => companies.update(company.id, { status })}
               />
             </header>
+
+            <section className="detail-section">
+              <h3>About</h3>
+              <InfoRow icon={<FileTextOutlined />} label="Description">
+                {company.description}
+              </InfoRow>
+              <InfoRow icon={<ShoppingOutlined />} label="What they sell">
+                {company.products}
+              </InfoRow>
+              <InfoRow icon={<AimOutlined />} label="Target audience">
+                {company.targetAudience}
+              </InfoRow>
+            </section>
 
             <section className="detail-section">
               <div className="section-head">
