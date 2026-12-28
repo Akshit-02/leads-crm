@@ -1,5 +1,6 @@
 import { graphql } from "./graphql";
 import type { CampaignRow, ContactRow } from "./lists";
+import { DO_NOT_CONTACT } from "./options";
 import { EMAIL } from "./values";
 
 export interface Campaign {
@@ -164,6 +165,7 @@ const OPTED_OUT = ["NOT_INTERESTED", "BOUNCED"];
 
 const SKIPPED = {
   inCampaign: "already in this campaign",
+  doNotContact: "at a company marked do not contact",
   noEmail: "without a usable email",
   optedOut: "not interested or bounced before",
   sameEmail: "sharing an email with someone in this campaign",
@@ -200,6 +202,7 @@ export function planAdding(
   const reasonFor = (c: ContactRow): keyof typeof SKIPPED | null => {
     const email = emailOf(c);
     if (inCampaign.has(c.id)) return "inCampaign";
+    if (c.company?.status === DO_NOT_CONTACT) return "doNotContact";
     if (!EMAIL.test(email) || c.emailStatus === "INVALID") return "noEmail";
     if (optedOutEmails.has(email)) return "optedOut";
     if (emails.has(email)) return "sameEmail";

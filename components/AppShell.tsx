@@ -3,13 +3,16 @@
 import {
   AppstoreOutlined,
   MailOutlined,
+  MenuFoldOutlined,
+  MenuUnfoldOutlined,
   SendOutlined,
   ShopOutlined,
   TeamOutlined,
 } from "@ant-design/icons";
-import { App, ConfigProvider } from "antd";
+import { App, ConfigProvider, Tooltip } from "antd";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSidebar } from "@/lib/sidebar";
 import { DataProvider, useData } from "./DataProvider";
 
 const theme = {
@@ -62,6 +65,7 @@ const NAV = [
 function Sidebar() {
   const pathname = usePathname();
   const { companies, contacts, campaigns, senders } = useData();
+  const { collapsed, toggle } = useSidebar();
   const activeIndex = NAV.findIndex((item) => pathname.startsWith(item.href));
   const counts: Record<string, number> = {
     "/companies": companies.rows.length,
@@ -75,7 +79,7 @@ function Sidebar() {
         <span className="brand-mark" aria-hidden>
           Z
         </span>
-        <span>Zspace Leads</span>
+        <span className="sidebar-text">Zspace Leads</span>
       </div>
       <nav aria-label="Main">
         {activeIndex >= 0 && (
@@ -88,21 +92,39 @@ function Sidebar() {
         {NAV.map((item) => {
           const active = pathname.startsWith(item.href);
           return (
-            <Link
+            <Tooltip
               key={item.href}
-              href={item.href}
-              className={active ? "nav-item active" : "nav-item"}
-              aria-current={active ? "page" : undefined}
+              title={collapsed && item.label}
+              placement="right"
             >
-              {item.icon}
-              <span>{item.label}</span>
-              {counts[item.href] > 0 && (
-                <span className="nav-count">{counts[item.href]}</span>
-              )}
-            </Link>
+              <Link
+                href={item.href}
+                className={active ? "nav-item active" : "nav-item"}
+                aria-current={active ? "page" : undefined}
+              >
+                {item.icon}
+                <span className="sidebar-text">{item.label}</span>
+                {counts[item.href] > 0 && (
+                  <span className="nav-count">{counts[item.href]}</span>
+                )}
+              </Link>
+            </Tooltip>
           );
         })}
       </nav>
+      <Tooltip title={collapsed && "Expand sidebar"} placement="right">
+        <button
+          type="button"
+          className="nav-item sidebar-toggle"
+          aria-expanded={!collapsed}
+          onClick={toggle}
+        >
+          {collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+          <span className="sidebar-text">
+            {collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          </span>
+        </button>
+      </Tooltip>
     </aside>
   );
 }

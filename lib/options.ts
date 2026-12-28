@@ -7,6 +7,9 @@ export interface Status extends Option {
   color: string;
 }
 
+/** Contacts of a company with this status are never added to a campaign. */
+export const DO_NOT_CONTACT = "DO_NOT_CONTACT";
+
 export const COMPANY_STATUSES: Status[] = [
   { value: "NEW", label: "New", color: "#64748b" },
   { value: "ACTIVE", label: "Active", color: "#2f6bea" },
@@ -14,6 +17,7 @@ export const COMPANY_STATUSES: Status[] = [
   { value: "IN_DISCUSSION", label: "In discussion", color: "#d07d0c" },
   { value: "WON", label: "Won", color: "#0f9272" },
   { value: "LOST", label: "Lost", color: "#d9485f" },
+  { value: DO_NOT_CONTACT, label: "Do not contact", color: "#3b4256" },
 ];
 
 export const CONTACT_STATUSES: Status[] = [

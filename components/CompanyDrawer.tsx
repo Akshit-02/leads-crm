@@ -11,15 +11,17 @@ import {
   PhoneOutlined,
   PlusOutlined,
   SearchOutlined,
+  SendOutlined,
   ShoppingOutlined,
   UserOutlined,
 } from "@ant-design/icons";
-import { Button } from "antd";
+import { Button, Tooltip } from "antd";
 import Link from "next/link";
 import { useState } from "react";
-import { domainOf, formatDate, locationOf } from "@/lib/format";
-import { COMPANIES, type CompanyRow } from "@/lib/lists";
+import { domainOf, formatDate, locationOf, safeUrl } from "@/lib/format";
+import { COMPANIES, type CompanyRow, type ContactRow } from "@/lib/lists";
 import { labelOf, statusOf } from "@/lib/options";
+import { AddToCampaign } from "./AddToCampaign";
 import { Avatar, StatusDot, StatusPicker } from "./bits";
 import { ContactForm } from "./ContactForm";
 import { useData } from "./DataProvider";
@@ -35,6 +37,7 @@ import type { DrawerProps } from "./ListView";
 export function CompanyDrawer(props: DrawerProps<CompanyRow>) {
   const { companies, contacts } = useData();
   const [adding, setAdding] = useState(false);
+  const [forCampaign, setForCampaign] = useState<ContactRow[] | null>(null);
   const company = companies.rows.find((c) => c.id === props.id);
   const people = contacts.rows.filter((c) => c.companyId === props.id);
 
@@ -85,29 +88,31 @@ export function CompanyDrawer(props: DrawerProps<CompanyRow>) {
             <section className="detail-section">
               <div className="section-head">
                 <h3>People</h3>
-                <Button
-                  size="small"
-                  icon={<PlusOutlined />}
-                  onClick={() => setAdding(true)}
-                >
-                  Add contact
-                </Button>
+                <div className="section-actions">
+                  {people.length > 1 && (
+                    <Button
+                      size="small"
+                      icon={<SendOutlined />}
+                      onClick={() => setForCampaign(people)}
+                    >
+                      Add all {people.length} to campaign
+                    </Button>
+                  )}
+                  <Button
+                    size="small"
+                    icon={<PlusOutlined />}
+                    onClick={() => setAdding(true)}
+                  >
+                    Add contact
+                  </Button>
+                </div>
               </div>
               {people.map((c) => (
-                <Link
+                <Person
                   key={c.id}
-                  className="recent"
-                  href={`/contacts?view=${c.id}`}
-                >
-                  <Avatar name={c.name} size={30} />
-                  <span className="clip">
-                    <b>{c.name || "Unnamed contact"}</b>
-                    <small>{labelOf(c.designation ?? "")}</small>
-                  </span>
-                  <span className="with-dot">
-                    <StatusDot value={c.status} /> {statusOf(c.status).label}
-                  </span>
-                </Link>
+                  contact={c}
+                  onAddToCampaign={() => setForCampaign([c])}
+                />
               ))}
               {!people.length && (
                 <p className="section-empty">
@@ -122,9 +127,7 @@ export function CompanyDrawer(props: DrawerProps<CompanyRow>) {
 
             {company.pocStatus && (
               <section className="detail-section">
-                <h3>
-                  Contact research, {formatDate(company.pocResearchedAt)}
-                </h3>
+                <h3>Contact research, {formatDate(company.pocResearchedAt)}</h3>
                 <InfoRow
                   icon={<SearchOutlined />}
                   label={labelOf(company.pocStatus)}
@@ -200,6 +203,73 @@ export function CompanyDrawer(props: DrawerProps<CompanyRow>) {
         companyId={company?.id}
         onClose={() => setAdding(false)}
       />
+      <AddToCampaign
+        contacts={forCampaign}
+        onClose={() => setForCampaign(null)}
+      />
     </>
+  );
+}
+
+function Person({
+  contact,
+  onAddToCampaign,
+}: {
+  contact: ContactRow;
+  onAddToCampaign: () => void;
+}) {
+  const name = contact.name || "Unnamed contact";
+  const linkedin = safeUrl(contact.linkedinUrl);
+  return (
+    <div className="person">
+      <Link className="recent" href={`/contacts?view=${contact.id}`}>
+        <Avatar name={contact.name} size={34} />
+        <span className="clip">
+          <b className="clip">{name}</b>
+          <small className="with-dot">
+            <StatusDot value={contact.status} />
+            {[
+              statusOf(contact.status).label,
+              labelOf(contact.designation ?? ""),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </small>
+        </span>
+      </Link>
+      <div className="person-actions">
+        {contact.email && (
+          <Tooltip title={contact.email}>
+            <Button
+              type="text"
+              size="small"
+              icon={<MailOutlined />}
+              href={`mailto:${contact.email.replace(/\s/g, "")}`}
+              aria-label={`Email ${name}`}
+            />
+          </Tooltip>
+        )}
+        {linkedin && (
+          <Tooltip title="Open LinkedIn">
+            <Button
+              type="text"
+              size="small"
+              icon={<LinkedinOutlined />}
+              href={linkedin}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={`LinkedIn profile of ${name}`}
+            />
+          </Tooltip>
+        )}
+        <Button
+          size="small"
+          aria-label={`Add ${name} to campaign`}
+          onClick={onAddToCampaign}
+        >
+          Add to campaign
+        </Button>
+      </div>
+    </div>
   );
 }
