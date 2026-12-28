@@ -10,12 +10,14 @@ import {
   MailOutlined,
   PhoneOutlined,
   PlusOutlined,
+  SearchOutlined,
   ShoppingOutlined,
+  UserOutlined,
 } from "@ant-design/icons";
 import { Button } from "antd";
 import Link from "next/link";
 import { useState } from "react";
-import { domainOf, locationOf } from "@/lib/format";
+import { domainOf, formatDate, locationOf } from "@/lib/format";
 import { COMPANIES, type CompanyRow } from "@/lib/lists";
 import { labelOf, statusOf } from "@/lib/options";
 import { Avatar, StatusDot, StatusPicker } from "./bits";
@@ -117,6 +119,29 @@ export function CompanyDrawer(props: DrawerProps<CompanyRow>) {
                 </p>
               )}
             </section>
+
+            {company.pocStatus && (
+              <section className="detail-section">
+                <h3>
+                  Contact research, {formatDate(company.pocResearchedAt)}
+                </h3>
+                <InfoRow
+                  icon={<SearchOutlined />}
+                  label={labelOf(company.pocStatus)}
+                >
+                  {company.pocNote}
+                </InfoRow>
+                {company.pocCandidates?.map((person) => (
+                  <InfoRow
+                    key={person}
+                    icon={<UserOutlined />}
+                    label="Not saved"
+                  >
+                    {person}
+                  </InfoRow>
+                ))}
+              </section>
+            )}
 
             <section className="detail-section">
               <h3>Company contact details</h3>

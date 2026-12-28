@@ -4,7 +4,6 @@ import {
   DownloadOutlined,
   EditOutlined,
   PlusOutlined,
-  ReloadOutlined,
   SettingOutlined,
   UploadOutlined,
 } from "@ant-design/icons";
@@ -20,7 +19,7 @@ import {
   Tooltip,
   type TableColumnsType,
 } from "antd";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
   applyFilters,
@@ -36,6 +35,7 @@ import { labelOf, statusOf } from "@/lib/options";
 import { LoadError, StatusDot } from "./bits";
 import { CountUp } from "./CountUp";
 import { FilterBar } from "./FilterBar";
+import { RefreshButton, type Refreshable } from "./RefreshButton";
 
 export type ListColumn<T> = TableColumnsType<T>[number] & {
   key: string;
@@ -77,9 +77,14 @@ export function ListView<T extends Row>({
   loading,
   error,
   notice,
-  onReload,
+  stores,
   onStatusChange,
   getColumns,
+  editable = true,
+  hrefOf,
+  intro,
+  actions,
+  renderBulk,
   renderDrawer,
   renderForm,
   renderImport,
@@ -91,18 +96,30 @@ export function ListView<T extends Row>({
   error: string | null;
   /** A problem that leaves the list usable. */
   notice?: string | null;
-  onReload: () => void;
+  /** What the page shows; the Refresh button loads all of it again. */
+  stores: Refreshable[];
   onStatusChange: (id: string, status: string) => Promise<unknown>;
   /** The first column names the record and cannot be hidden. */
   getColumns: (context: ColumnContext) => ListColumn<T>[];
-  renderDrawer: (props: DrawerProps<T>) => React.ReactNode;
+  /** Whether rows have a button that opens the form for them. */
+  editable?: boolean;
+  /** The page a record opens. Without it, records open in the drawer. */
+  hrefOf?: (row: T) => string;
+  /** Shown between the page head and the list. */
+  intro?: React.ReactNode;
+  /** More buttons for the page head. */
+  actions?: React.ReactNode;
+  /** Buttons for the selected records; also offers to select every match. */
+  renderBulk?: (selected: T[], clear: () => void) => React.ReactNode;
+  renderDrawer?: (props: DrawerProps<T>) => React.ReactNode;
   renderForm: (props: FormProps<T>) => React.ReactNode;
-  renderImport: (props: {
+  renderImport?: (props: {
     open: boolean;
     onClose: () => void;
   }) => React.ReactNode;
 }) {
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
+  const router = useRouter();
   const isWide = Grid.useBreakpoint().md;
   const [plural, singular] = schema.nouns;
   const hiddenKey = `${plural}.hiddenColumns`;
@@ -175,7 +192,11 @@ export function ListView<T extends Row>({
   };
   const setStatus = (status: string[]) =>
     setFilters({ ...filters, facets: { ...filters.facets, status } });
-  const openRow = (id: string | null) => navigate(filters, id);
+  const openRow = (id: string | null) => {
+    const row = hrefOf && all.find((r) => r.id === id);
+    if (row) router.push(hrefOf(row));
+    else navigate(filters, id);
+  };
   const addRecord = () => setForm({ open: true });
 
   const columns = getColumns({
@@ -238,13 +259,27 @@ export function ListView<T extends Row>({
     }
   };
 
+  const chosen = new Set(selected);
+  const selectedRows = selected.length
+    ? all.filter((row) => chosen.has(row.id))
+    : [];
+
+  const changeStatusOfSelected = (status: string) => {
+    if (selected.length <= 100) return void setStatusOfSelected(status);
+    modal.confirm({
+      title: `Set ${selected.length.toLocaleString()} ${plural} to ${labelOf(status)}?`,
+      okText: "Set status",
+      onOk: () => void setStatusOfSelected(status),
+    });
+  };
+
   if (error && !all.length) {
     return (
       <LoadError
         what={title}
         error={error}
         loading={loading}
-        onRetry={onReload}
+        onRetry={() => stores.forEach((s) => void s.refresh())}
       />
     );
   }
@@ -263,14 +298,8 @@ export function ListView<T extends Row>({
           </p>
         </div>
         <div className="page-actions">
-          <Tooltip title="Refresh">
-            <Button
-              aria-label="Refresh"
-              icon={<ReloadOutlined />}
-              loading={loading && all.length > 0}
-              onClick={onReload}
-            />
-          </Tooltip>
+          {actions}
+          <RefreshButton stores={stores} />
           <Popover
             trigger="click"
             placement="bottomRight"
@@ -290,9 +319,14 @@ export function ListView<T extends Row>({
           >
             <Button icon={<SettingOutlined />}>Columns</Button>
           </Popover>
-          <Button icon={<UploadOutlined />} onClick={() => setImporting(true)}>
-            Import CSV
-          </Button>
+          {renderImport && (
+            <Button
+              icon={<UploadOutlined />}
+              onClick={() => setImporting(true)}
+            >
+              Import CSV
+            </Button>
+          )}
           <Button
             icon={<DownloadOutlined />}
             disabled={!rows.length}
@@ -310,6 +344,7 @@ export function ListView<T extends Row>({
         <p className="stale">Refresh failed, showing earlier data. {error}</p>
       )}
       {notice && <p className="stale">{notice}</p>}
+      {intro}
 
       <div className="status-tabs" role="group" aria-label="Filter by status">
         <button
@@ -358,7 +393,8 @@ export function ListView<T extends Row>({
 
         {selected.length > 0 && (
           <div className="bulk-bar">
-            <strong>{selected.length} selected</strong>
+            <strong>{selected.length.toLocaleString()} selected</strong>
+            {renderBulk?.(selectedRows, () => setSelected([]))}
             <Dropdown
               trigger={["click"]}
               disabled={bulkSaving}
@@ -368,7 +404,7 @@ export function ListView<T extends Row>({
                   label: s.label,
                   icon: <StatusDot value={s.value} />,
                 })),
-                onClick: ({ key }) => void setStatusOfSelected(key),
+                onClick: ({ key }) => changeStatusOfSelected(key),
               }}
             >
               <Button size="small" loading={bulkSaving}>
@@ -380,12 +416,21 @@ export function ListView<T extends Row>({
               onClick={() =>
                 downloadCsv(
                   schema,
-                  rows.filter((row) => selected.includes(row.id)),
+                  rows.filter((row) => chosen.has(row.id)),
                 )
               }
             >
               Export selected
             </Button>
+            {renderBulk && selected.length < rows.length && (
+              <Button
+                size="small"
+                type="link"
+                onClick={() => setSelected(rows.map((row) => row.id))}
+              >
+                Select all {rows.length.toLocaleString()}
+              </Button>
+            )}
             <Button size="small" type="text" onClick={() => setSelected([])}>
               Clear selection
             </Button>
@@ -418,24 +463,28 @@ export function ListView<T extends Row>({
                   sorter: Boolean(sortable),
                   sortOrder: sort.key === column.key ? sort.order : null,
                 })),
-              {
-                key: "actions",
-                width: 56,
-                fixed: isWide ? ("right" as const) : undefined,
-                render: (_: unknown, row: T) => (
-                  <Tooltip title="Edit">
-                    <Button
-                      type="text"
-                      aria-label={`Edit ${row.name}`}
-                      icon={<EditOutlined />}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setForm({ open: true, record: row });
-                      }}
-                    />
-                  </Tooltip>
-                ),
-              },
+              ...(editable
+                ? [
+                    {
+                      key: "actions",
+                      width: 56,
+                      fixed: isWide ? ("right" as const) : undefined,
+                      render: (_: unknown, row: T) => (
+                        <Tooltip title="Edit">
+                          <Button
+                            type="text"
+                            aria-label={`Edit ${row.name}`}
+                            icon={<EditOutlined />}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setForm({ open: true, record: row });
+                            }}
+                          />
+                        </Tooltip>
+                      ),
+                    },
+                  ]
+                : []),
             ]}
             rowSelection={{
               selectedRowKeys: selected,
@@ -488,13 +537,13 @@ export function ListView<T extends Row>({
         )}
       </div>
 
-      {renderDrawer({
+      {renderDrawer?.({
         id: viewId,
         list: rows,
         onNavigate: openRow,
         onEdit: (record) => setForm({ open: true, record }),
       })}
-      {renderImport({ open: importing, onClose: () => setImporting(false) })}
+      {renderImport?.({ open: importing, onClose: () => setImporting(false) })}
       {renderForm({
         ...form,
         onClose: () => setForm((f) => ({ ...f, open: false })),

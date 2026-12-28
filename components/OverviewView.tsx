@@ -10,9 +10,11 @@ import {
   IdcardOutlined,
   MailOutlined,
   RiseOutlined,
+  SearchOutlined,
   ShopOutlined,
   TagsOutlined,
   TeamOutlined,
+  UserAddOutlined,
 } from "@ant-design/icons";
 import { Tooltip } from "antd";
 import dayjs from "dayjs";
@@ -21,16 +23,23 @@ import {
   countFacet,
   listHref,
   localDay,
+  NOT_SET,
   type Filters,
   type ListSchema,
   type Row,
 } from "@/lib/filters";
 import { domainOf, formatDate } from "@/lib/format";
-import { COMPANIES, CONTACTS, type CompanyRow } from "@/lib/lists";
-import { statusOf } from "@/lib/options";
+import {
+  COMPANIES,
+  CONTACTS,
+  type CompanyRow,
+  type ContactRow,
+} from "@/lib/lists";
+import { POC_STATUSES, statusOf } from "@/lib/options";
 import { Avatar, LoadError, StatusDot } from "./bits";
 import { CountUp } from "./CountUp";
 import { useData } from "./DataProvider";
+import { RefreshButton } from "./RefreshButton";
 
 const companiesHref = (filters: Partial<Filters>) =>
   listHref(COMPANIES.path, filters);
@@ -250,6 +259,142 @@ function AddedByMonth({ companies }: { companies: CompanyRow[] }) {
   );
 }
 
+const UK = "United Kingdom";
+
+/** Progress of the search for decision-makers at UK companies. */
+function ContactResearch({
+  companies,
+  contacts,
+}: {
+  companies: CompanyRow[];
+  contacts: ContactRow[];
+}) {
+  const uk = companies.filter((c) => c.country === UK);
+  const inserted = contacts.filter((c) => c.researchAction === "INSERTED");
+  const enriched = contacts.filter((c) => c.researchAction === "ENRICHED");
+  const pending = uk.filter((c) => !c.pocStatus).length;
+  const unsaved = uk.reduce((n, c) => n + (c.pocCandidates?.length ?? 0), 0);
+  const people = inserted.length + enriched.length + unsaved;
+
+  const ukHref = (research?: string) =>
+    companiesHref({
+      facets: { country: [UK], ...(research && { research: [research] }) },
+    });
+  const contactsHref = (filters: Partial<Filters> = {}) =>
+    listHref(CONTACTS.path, { facets: { research: ["INSERTED"] }, ...filters });
+
+  return (
+    <>
+      <h2 className="group-title">UK contact research</h2>
+      <div className="stats">
+        <Stat
+          icon={<ShopOutlined />}
+          color="#2f5bea"
+          label="UK companies"
+          value={uk.length}
+          href={ukHref()}
+        />
+        <Stat
+          icon={<SearchOutlined />}
+          color="#0f9272"
+          label="Researched"
+          value={uk.length - pending}
+          href={companiesHref({
+            facets: {
+              country: [UK],
+              research: POC_STATUSES.map((o) => o.value),
+            },
+          })}
+        />
+        <Stat
+          icon={<ClockCircleOutlined />}
+          color="#e0743a"
+          label="Waiting for research"
+          value={pending}
+          href={ukHref(NOT_SET)}
+        />
+        <Stat
+          icon={<UserAddOutlined />}
+          color="#7c5ce0"
+          label="Contacts added"
+          value={inserted.length}
+          href={contactsHref()}
+        />
+      </div>
+      <div className="cards" style={{ marginTop: 16 }}>
+        <section className="card" style={tone("#2f5bea")}>
+          <CardTitle icon={<SearchOutlined />}>Companies researched</CardTitle>
+          {POC_STATUSES.map(({ value, label }) => {
+            const count = uk.filter((c) => c.pocStatus === value).length;
+            return (
+              <BarRow
+                key={value}
+                label={label}
+                value={count}
+                max={uk.length - pending}
+                href={ukHref(value)}
+                hint={`${label}: ${count} of ${uk.length - pending} researched`}
+              />
+            );
+          })}
+        </section>
+        <section className="card" style={tone("#7c5ce0")}>
+          <CardTitle icon={<TeamOutlined />}>People found</CardTitle>
+          <BarRow
+            label="Contacts added"
+            value={inserted.length}
+            max={people}
+            href={contactsHref()}
+            hint="New contacts with an email or LinkedIn profile"
+          />
+          <BarRow
+            label="Completed"
+            value={enriched.length}
+            max={people}
+            href={contactsHref({ facets: { research: ["ENRICHED"] } })}
+            hint="Existing contacts that had blank fields filled in"
+          />
+          <BarRow
+            label="Named only"
+            value={unsaved}
+            max={people}
+            href={ukHref("NONE_FOUND")}
+            hint="No email or LinkedIn profile, so not saved as contacts"
+          />
+          <p className="card-foot">{people} people found in total</p>
+        </section>
+        <section className="card" style={tone("#0f9272")}>
+          <CardTitle icon={<MailOutlined />}>Added contacts have</CardTitle>
+          {(
+            [
+              ["Email only", ["email"], ["linkedinUrl"]],
+              ["LinkedIn only", ["linkedinUrl"], ["email"]],
+              ["Both", ["email", "linkedinUrl"], []],
+            ] as [string, string[], string[]][]
+          ).map(([label, has, missing]) => {
+            const { presence } = CONTACTS;
+            const count = inserted.filter(
+              (c) =>
+                has.every((key) => presence[key].filled(c)) &&
+                !missing.some((key) => presence[key].filled(c)),
+            ).length;
+            return (
+              <BarRow
+                key={label}
+                label={label}
+                value={count}
+                max={inserted.length}
+                href={contactsHref({ has, missing })}
+                hint={`${count} of ${inserted.length} added contacts`}
+              />
+            );
+          })}
+        </section>
+      </div>
+    </>
+  );
+}
+
 export function OverviewView() {
   const data = useData();
   const companies = data.companies.rows;
@@ -266,7 +411,7 @@ export function OverviewView() {
         what={failed === data.companies ? "Companies" : "Contacts"}
         error={failed.error}
         loading={failed.loading}
-        onRetry={() => void failed.reload()}
+        onRetry={() => void failed.refresh()}
       />
     );
   }
@@ -279,6 +424,9 @@ export function OverviewView() {
         <div>
           <h1>Overview</h1>
           <p>Select any figure to see the records behind it.</p>
+        </div>
+        <div className="page-actions">
+          <RefreshButton stores={[data.companies, data.contacts]} />
         </div>
       </header>
 
@@ -382,6 +530,8 @@ export function OverviewView() {
               ))}
             </section>
           </div>
+
+          <ContactResearch companies={companies} contacts={contacts} />
 
           <h2 className="group-title">Contacts</h2>
           <div className="cards">

@@ -2,6 +2,8 @@
 
 import {
   AppstoreOutlined,
+  MailOutlined,
+  SendOutlined,
   ShopOutlined,
   TeamOutlined,
 } from "@ant-design/icons";
@@ -52,16 +54,20 @@ const theme = {
 const NAV = [
   { href: "/companies", label: "Companies", icon: <ShopOutlined /> },
   { href: "/contacts", label: "Contacts", icon: <TeamOutlined /> },
+  { href: "/campaigns", label: "Campaigns", icon: <SendOutlined /> },
+  { href: "/senders", label: "Senders", icon: <MailOutlined /> },
   { href: "/overview", label: "Overview", icon: <AppstoreOutlined /> },
 ];
 
 function Sidebar() {
   const pathname = usePathname();
-  const { companies, contacts } = useData();
+  const { companies, contacts, campaigns, senders } = useData();
   const activeIndex = NAV.findIndex((item) => pathname.startsWith(item.href));
   const counts: Record<string, number> = {
     "/companies": companies.rows.length,
     "/contacts": contacts.rows.length,
+    "/campaigns": campaigns.rows.length,
+    "/senders": senders.rows.length,
   };
   return (
     <aside className="sidebar">

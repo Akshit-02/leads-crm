@@ -1,6 +1,6 @@
 import { graphql } from "./graphql";
 
-export interface Contact {
+export interface Contact extends ContactResearch {
   id: string;
   companyId: string;
   name: string | null;
@@ -14,43 +14,34 @@ export interface Contact {
   updatedAt: string | null;
 }
 
+/** Written by the contact research in leads-be, and only shown here. */
+export interface ContactResearch {
+  emailStatus: string | null;
+  emailSource: string | null;
+  /** Pages that name the person and their role. */
+  sourceUrls: string[] | null;
+  /** 0 to 100. */
+  confidence: number | null;
+  matchStatus: string | null;
+  researchAction: string | null;
+  researchedAt: string | null;
+}
+
 export type ContactInput = Partial<
-  Omit<Contact, "id" | "createdAt" | "updatedAt">
+  Omit<Contact, keyof ContactResearch | "id" | "createdAt" | "updatedAt">
 >;
 
-const FIELDS = `
+export const CONTACT_FIELDS = `
   id companyId name email phone designation linkedinUrl status customNote
+  emailStatus emailSource sourceUrls confidence matchStatus researchAction
+  researchedAt
   createdAt updatedAt
 `;
-
-/** All contacts, newest first. */
-export async function listContacts(): Promise<Contact[]> {
-  const contacts: Contact[] = [];
-  let nextToken: string | null = null;
-  do {
-    const data: {
-      listContacts: { items: Contact[]; nextToken: string | null };
-    } = await graphql(
-      `query ListContacts($limit: Int, $nextToken: String) {
-        listContacts(limit: $limit, nextToken: $nextToken) {
-          items { ${FIELDS} }
-          nextToken
-        }
-      }`,
-      { limit: 500, nextToken },
-    );
-    contacts.push(...data.listContacts.items);
-    nextToken = data.listContacts.nextToken;
-  } while (nextToken);
-  return contacts.sort((a, b) =>
-    (b.createdAt ?? "").localeCompare(a.createdAt ?? ""),
-  );
-}
 
 export async function createContact(input: ContactInput): Promise<Contact> {
   const data = await graphql<{ createContact: Contact }>(
     `mutation CreateContact($input: CreateContactInput) {
-      createContact(input: $input) { ${FIELDS} }
+      createContact(input: $input) { ${CONTACT_FIELDS} }
     }`,
     { input },
   );
@@ -63,7 +54,7 @@ export async function updateContact(
 ): Promise<Contact> {
   const data = await graphql<{ updateContact: Contact }>(
     `mutation UpdateContact($input: UpdateContactInput) {
-      updateContact(input: $input) { ${FIELDS} }
+      updateContact(input: $input) { ${CONTACT_FIELDS} }
     }`,
     { input: { id, ...input } },
   );

@@ -16,9 +16,12 @@ npm run build
 
 ## Structure
 
-- `app/`: routes (`/companies`, `/contacts`, `/overview`) and global styles
+- `app/`: routes (`/companies`, `/contacts`, `/campaigns`, `/senders`, `/overview`) and global styles
 - `components/`: the app shell, the shared list, drawer and form, and the company and contact views built on them
-- `lib/companies.ts`, `lib/contacts.ts`: the record types and their API calls
+- `lib/companies.ts`, `lib/contacts.ts`, `lib/senderEmails.ts`, `lib/campaigns.ts`: the record types and their API calls
+- `app/api/records/[kind]/route.ts`: serves each list from the Next.js cache, which is kept for 3 days
+- `lib/records.ts`: loads the lists through that route; the Refresh button clears the cache first
+- `lib/recentChanges.ts`: this browser's own edits, shown over the cached lists
 - `lib/lists.ts`: the filters, search and export columns of each list
 - `lib/filters.ts`: filter logic, which is also stored in the page URL
 - `lib/import.ts`: reading a CSV file, matching its columns and planning each row

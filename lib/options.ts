@@ -24,8 +24,29 @@ export const CONTACT_STATUSES: Status[] = [
   { value: "NOT_INTERESTED", label: "Not interested", color: "#d9485f" },
 ];
 
-// A status in both lists has the same label and color in each.
-const ALL_STATUSES = [...COMPANY_STATUSES, ...CONTACT_STATUSES];
+export const CAMPAIGN_STATUSES: Status[] = [
+  { value: "DRAFT", label: "Draft", color: "#64748b" },
+  { value: "ACTIVE", label: "Active", color: "#2f6bea" },
+  { value: "PAUSED", label: "Paused", color: "#d07d0c" },
+  { value: "COMPLETED", label: "Completed", color: "#0f9272" },
+];
+
+/** How far a contact has got in one campaign. */
+export const CAMPAIGN_CONTACT_STATUSES: Status[] = [
+  { value: "PENDING", label: "Not contacted", color: "#64748b" },
+  { value: "CONTACTED", label: "Contacted", color: "#8b5cf0" },
+  { value: "REPLIED", label: "Replied", color: "#0f9272" },
+  { value: "NOT_INTERESTED", label: "Not interested", color: "#d9485f" },
+  { value: "BOUNCED", label: "Bounced", color: "#d07d0c" },
+];
+
+// A status in several lists has the same label and color in each.
+const ALL_STATUSES = [
+  ...COMPANY_STATUSES,
+  ...CONTACT_STATUSES,
+  ...CAMPAIGN_STATUSES,
+  ...CAMPAIGN_CONTACT_STATUSES,
+];
 
 export const DESIGNATIONS: Option[] = [
   { value: "founder", label: "Founder" },
@@ -124,11 +145,40 @@ export const TECH_STACKS: Option[] = [
   { value: "other", label: "Other" },
 ];
 
+/** How far the contact research has got with a company. */
+export const POC_STATUSES: Option[] = [
+  { value: "FOUND", label: "Contact found" },
+  { value: "HAS_CONTACT", label: "Had a contact" },
+  { value: "NONE_FOUND", label: "No contact found" },
+  { value: "FAILED", label: "Research failed" },
+];
+
+export const EMAIL_STATUSES: Option[] = [
+  { value: "PUBLICLY_PUBLISHED", label: "Publicly published" },
+  { value: "DISCOVERED_UNVERIFIED", label: "Discovered, unverified" },
+  { value: "VERIFIED", label: "Verified" },
+  { value: "CATCH_ALL", label: "Catch-all domain" },
+  { value: "INVALID", label: "Invalid" },
+  { value: "UNKNOWN", label: "Unknown" },
+];
+
+const RESEARCH: Option[] = [
+  { value: "CONFIRMED", label: "Confirmed" },
+  { value: "NEEDS_REVIEW", label: "Needs review" },
+  { value: "INSERTED", label: "Added by research" },
+  { value: "ENRICHED", label: "Completed by research" },
+];
+
 const LABELS = new Map(
-  [...ALL_STATUSES, ...DESIGNATIONS, ...INDUSTRIES, ...TECH_STACKS].map((o) => [
-    o.value,
-    o.label,
-  ]),
+  [
+    ...ALL_STATUSES,
+    ...DESIGNATIONS,
+    ...INDUSTRIES,
+    ...TECH_STACKS,
+    ...POC_STATUSES,
+    ...EMAIL_STATUSES,
+    ...RESEARCH,
+  ].map((o) => [o.value, o.label]),
 );
 
 /** Values typed by hand are not in the lists above and are shown as typed. */

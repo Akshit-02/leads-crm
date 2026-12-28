@@ -1,10 +1,13 @@
 "use client";
 
-import { LinkedinOutlined } from "@ant-design/icons";
+import { LinkedinOutlined, SendOutlined } from "@ant-design/icons";
+import { Button } from "antd";
 import Link from "next/link";
+import { useState } from "react";
 import { formatDate } from "@/lib/format";
 import { CONTACTS, type ContactRow } from "@/lib/lists";
 import { labelOf, statusOf } from "@/lib/options";
+import { AddToCampaign } from "./AddToCampaign";
 import { cellText, FirstOf, NameCell, SocialLink, StatusPicker } from "./bits";
 import { ContactDrawer } from "./ContactDrawer";
 import { ContactForm } from "./ContactForm";
@@ -19,6 +22,10 @@ import {
 
 export function ContactsView() {
   const { companies, contacts } = useData();
+  const [adding, setAdding] = useState<{
+    contacts: ContactRow[];
+    clear: () => void;
+  } | null>(null);
 
   const getColumns = ({
     open,
@@ -101,6 +108,15 @@ export function ContactsView() {
       ),
     },
     {
+      key: "campaigns",
+      name: "Campaigns",
+      width: 200,
+      ellipsis: true,
+      compare: (a, b) => a.campaigns.length - b.campaigns.length,
+      render: (_, c) =>
+        c.campaigns.map((x) => x.name).join(", ") || cellText(null),
+    },
+    {
       key: "note",
       name: "Note",
       width: 220,
@@ -117,25 +133,39 @@ export function ContactsView() {
   ];
 
   return (
-    <ListView
-      title="Contacts"
-      schema={CONTACTS}
-      all={contacts.rows}
-      loading={contacts.loading}
-      error={contacts.error}
-      notice={
-        companies.error &&
-        `Company names could not be loaded. ${companies.error}`
-      }
-      onReload={() => {
-        void contacts.reload();
-        void companies.reload();
-      }}
-      onStatusChange={(id, status) => contacts.update(id, { status })}
-      getColumns={getColumns}
-      renderDrawer={(props) => <ContactDrawer {...props} />}
-      renderImport={(props) => <ImportDialog {...props} kind="contacts" />}
-      renderForm={(props) => <ContactForm {...props} />}
-    />
+    <>
+      <ListView
+        title="Contacts"
+        schema={CONTACTS}
+        all={contacts.rows}
+        loading={contacts.loading}
+        error={contacts.error}
+        notice={
+          companies.error &&
+          `Company names could not be loaded. ${companies.error}`
+        }
+        stores={[contacts, companies]}
+        onStatusChange={(id, status) => contacts.update(id, { status })}
+        getColumns={getColumns}
+        renderBulk={(selected, clear) => (
+          <Button
+            size="small"
+            type="primary"
+            icon={<SendOutlined />}
+            onClick={() => setAdding({ contacts: selected, clear })}
+          >
+            Add to campaign
+          </Button>
+        )}
+        renderDrawer={(props) => <ContactDrawer {...props} />}
+        renderImport={(props) => <ImportDialog {...props} kind="contacts" />}
+        renderForm={(props) => <ContactForm {...props} />}
+      />
+      <AddToCampaign
+        contacts={adding?.contacts ?? null}
+        onClose={() => setAdding(null)}
+        onAdded={adding?.clear}
+      />
+    </>
   );
 }

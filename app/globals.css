@@ -78,6 +78,7 @@ a { color: var(--accent); text-decoration: none; }
 .page-head h1 { font-size: 28px; line-height: 1.2; font-weight: 650; letter-spacing: -0.025em; }
 .page-head p { color: var(--ink-2); margin-top: 3px; }
 .page-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.data-age { color: var(--ink-3); font-size: 13px; }
 .stale { margin-bottom: 12px; color: #a62c44; }
 
 /* Status tabs */
@@ -192,6 +193,26 @@ a.social:hover { background: var(--accent-soft); color: var(--accent); }
 .form-alert.ant-alert { margin: -8px 0 20px; animation: rise .35s var(--ease) backwards; }
 .with-dot { display: inline-flex; align-items: center; gap: 8px; }
 
+/* Campaigns */
+.campaign-head { display: grid; gap: 14px; margin-bottom: 22px; animation: rise .55s var(--ease) backwards; }
+.campaign-head > p { max-width: 80ch; color: var(--ink-2); white-space: pre-line; }
+.campaign-head dl { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: 0; }
+.campaign-head dl > div { min-width: 0; }
+.campaign-head dt { color: var(--ink-3); font-size: 13px; }
+.campaign-head dd { margin: 2px 0 0; overflow-wrap: anywhere; font-weight: 500; }
+.campaign-head .ant-collapse { background: #fff; }
+.guidelines { max-width: 80ch; white-space: pre-line; overflow-wrap: anywhere; }
+.dialog-switch.ant-segmented { margin: 8px 0 20px; }
+.dialog-alert.ant-alert { margin-top: 8px; }
+.skipped { margin-bottom: 20px; padding: 10px 14px; border-radius: 10px; background: #fff7ea; color: #7a4a06; font-size: 13px; }
+.skipped ul { margin: 2px 0 0; padding-left: 18px; }
+.picker { display: flex; flex-direction: column; min-height: 100%; }
+.picker .ant-table-pagination.ant-pagination { margin: 16px 18px; }
+.picker-foot { position: sticky; bottom: 0; z-index: 3; margin-top: auto; padding: 12px 18px; background: #fff; border-top: 1px solid var(--line); }
+.picker-foot .skipped { margin-bottom: 12px; }
+.picker-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.picker-actions .ant-btn-primary { margin-left: auto; }
+
 /* Import */
 .import { padding-top: 12px; }
 .import-step { display: grid; gap: 16px; margin-top: 24px; animation: rise .45s var(--ease) backwards; }
@@ -293,6 +314,10 @@ a.social:hover { background: var(--accent-soft); color: var(--accent); }
   .import > .ant-steps { display: none; }
   .import { padding-top: 0; }
   .map-row > .anticon, .map-head > span:nth-child(2) { display: none; }
+}
+@media (max-width: 520px) {
+  /* Only the open page keeps its label in view, so that every item fits. */
+  .nav-item:not(.active) > span:not(.anticon) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

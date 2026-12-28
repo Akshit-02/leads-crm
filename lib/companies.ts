@@ -1,6 +1,15 @@
 import { graphql } from "./graphql";
 
-export interface Company {
+/** Written by the contact research in leads-be, and only shown here. */
+export interface CompanyResearch {
+  pocStatus: string | null;
+  pocResearchedAt: string | null;
+  pocNote: string | null;
+  /** People found without an email or LinkedIn profile, so not saved. */
+  pocCandidates: string[] | null;
+}
+
+export interface Company extends CompanyResearch {
   id: string;
   name: string | null;
   website: string | null;
@@ -24,51 +33,31 @@ export interface Company {
 }
 
 export type CompanyInput = Partial<
-  Omit<Company, "id" | "createdAt" | "updatedAt">
+  Omit<Company, keyof CompanyResearch | "id" | "createdAt" | "updatedAt">
 >;
 
-const FIELDS = `
+export const COMPANY_FIELDS = `
   id name website websiteTechStack emails phones city state country industry
   products targetAudience description
-  instagramUrl linkedinUrl status customNote createdAt updatedAt
+  instagramUrl linkedinUrl status customNote
+  pocStatus pocResearchedAt pocNote pocCandidates createdAt updatedAt
 `;
 
-type RawCompany = Omit<Company, "emails" | "phones"> & {
+export type RawCompany = Omit<Company, "emails" | "phones"> & {
   emails: string[] | null;
   phones: string[] | null;
 };
 
-const toCompany = (raw: RawCompany): Company => ({
+export const toCompany = (raw: RawCompany): Company => ({
   ...raw,
   emails: raw.emails ?? [],
   phones: raw.phones ?? [],
 });
 
-export async function listCompanies(): Promise<Company[]> {
-  const companies: Company[] = [];
-  let nextToken: string | null = null;
-  do {
-    const data: {
-      listCompanies: { items: RawCompany[]; nextToken: string | null };
-    } = await graphql(
-      `query ListCompanies($limit: Int, $nextToken: String) {
-        listCompanies(limit: $limit, nextToken: $nextToken) {
-          items { ${FIELDS} }
-          nextToken
-        }
-      }`,
-      { limit: 500, nextToken },
-    );
-    companies.push(...data.listCompanies.items.map(toCompany));
-    nextToken = data.listCompanies.nextToken;
-  } while (nextToken);
-  return companies;
-}
-
 export async function createCompany(input: CompanyInput): Promise<Company> {
   const data = await graphql<{ createCompany: RawCompany }>(
     `mutation CreateCompany($input: CreateCompanyInput) {
-      createCompany(input: $input) { ${FIELDS} }
+      createCompany(input: $input) { ${COMPANY_FIELDS} }
     }`,
     { input },
   );
@@ -81,7 +70,7 @@ export async function updateCompany(
 ): Promise<Company> {
   const data = await graphql<{ updateCompany: RawCompany }>(
     `mutation UpdateCompany($input: UpdateCompanyInput) {
-      updateCompany(input: $input) { ${FIELDS} }
+      updateCompany(input: $input) { ${COMPANY_FIELDS} }
     }`,
     { input: { id, ...input } },
   );

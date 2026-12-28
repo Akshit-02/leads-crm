@@ -177,10 +177,7 @@ export function CompaniesView() {
         contacts.error &&
         `Contacts could not be loaded, so contact counts may be wrong. ${contacts.error}`
       }
-      onReload={() => {
-        void companies.reload();
-        void contacts.reload();
-      }}
+      stores={[companies, contacts]}
       onStatusChange={(id, status) => companies.update(id, { status })}
       getColumns={getColumns}
       renderDrawer={(props) => <CompanyDrawer {...props} />}
