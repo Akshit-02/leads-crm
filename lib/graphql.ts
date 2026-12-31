@@ -18,7 +18,15 @@ export async function graphql<T>(
   });
   const body = await response.json().catch(() => null);
 
-  if (body?.errors?.length) throw new Error(body.errors[0].message);
+  if (body?.errors?.length) {
+    const { message } = body.errors[0];
+    // Updates have one condition: that the record still exists.
+    throw new Error(
+      message?.includes("The conditional request failed")
+        ? "This record was deleted from the database. Select Refresh to update the list."
+        : message,
+    );
+  }
   if (!response.ok || !body?.data) {
     throw new Error(`The server responded with status ${response.status}.`);
   }
